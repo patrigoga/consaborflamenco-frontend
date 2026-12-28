@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../core/auth.service';
 
 interface Provincia { id: number; nombre: string; region_id: number; codigo_oficial: string; }
 interface Municipio { id: number; nombre: string; provincia: string; region: string; codigo_oficial?: string; }
@@ -31,7 +32,8 @@ interface Municipio { id: number; nombre: string; provincia: string; region: str
   <div class="resultados">
    @for (m of municipios(); track m.id) {
     <article><div><strong>{{m.nombre}}</strong><p>{{m.provincia}} · {{m.region}}</p></div>
-     <a [routerLink]="['/municipios',m.id]" target="_blank" rel="noopener">Ver página municipal ↗</a>
+     <div class="acciones"><a [routerLink]="['/municipios',m.id]" target="_blank" rel="noopener">Ver página municipal ↗</a>
+     @if (auth.esPrincipal()) { <a [routerLink]="['/admin/municipios',m.id,'investigacion']">Gestionar investigación →</a> }</div>
     </article>
    }
   </div>
@@ -48,11 +50,13 @@ interface Municipio { id: number; nombre: string; provincia: string; region: str
  .resultados{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
  article{border:1px solid #d5c6b0;padding:18px;border-radius:10px;background:#fff}
  article p{color:#736657;margin:8px 0 18px;font-size:.88rem}article a{color:#7c521e}
+ .acciones{display:grid;gap:12px}
  .error{color:#ae2929}.ayuda{font-size:.85rem;margin:18px 0}
  @media(max-width:700px){.filtros{grid-template-columns:1fr}}
  `]
 })
 export class CatalogoMunicipiosAdminComponent implements OnInit, OnDestroy {
+ readonly auth=inject(AuthService);
  private readonly http=inject(HttpClient);
  private temporizadorBusqueda?: ReturnType<typeof setTimeout>;
  private revisionBusqueda=0;
