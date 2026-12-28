@@ -46,7 +46,11 @@ interface ArtistaMunicipal {
       <header class="cabecera">
         <p class="kicker">CON SABOR FLAMENCO · TERRITORIOS</p>
         <h1>{{ municipio() ? 'Flamenco en ' + municipio()!.nombre : 'Municipios del Flamenco' }}</h1>
-        <p>Artistas, cultura y tradición flamenca de nuestros pueblos y ciudades.</p>
+        @if (municipio(); as lugar) {
+          <p>Descubre el patrimonio flamenco de {{ lugar.nombre }}: su historia, artistas, academias, peñas, asociaciones, festivales, concursos, tablaos y establecimientos especializados.</p>
+        } @else {
+          <p>Descubre el flamenco de nuestros pueblos y ciudades. Un recorrido por su historia, sus artistas, academias, peñas, asociaciones, festivales, concursos, tablaos y tiendas. Un espacio para conocer, preservar y difundir el patrimonio flamenco de cada municipio.</p>
+        }
         <a routerLink="/municipios" class="volver">Explorar todos los municipios</a>
       </header>
       @if (error()) { <p class="estado" role="alert">{{ error() }}</p> }
