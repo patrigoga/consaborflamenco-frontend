@@ -19,6 +19,13 @@ interface Municipio {
   pais: string;
   pais_id: number;
 }
+interface ContenidoMunicipal {
+  resumen?: string | null;
+  historia?: string | null;
+  imagen_cabecera_url?: string | null;
+  imagen_cabecera_credito?: string | null;
+  imagen_cabecera_licencia?: string | null;
+}
 interface EventoMunicipal {
   id: number;
   slug: string;
@@ -43,15 +50,23 @@ interface ArtistaMunicipal {
   imports: [RouterLink, DatePipe, PromocionesMunicipioComponent, BannersMunicipalesComponent],
   template: `
     <section class="municipios">
-      <header class="cabecera">
+      <header class="cabecera" [class.con-imagen]="!!contenido().imagen_cabecera_url">
+        @if (contenido().imagen_cabecera_url; as imagen) {
+          <img class="cabecera-imagen" [src]="imagen" alt="" fetchpriority="high">
+        }
+        <div class="cabecera-texto">
         <p class="kicker">CON SABOR FLAMENCO · TERRITORIOS</p>
         <h1>{{ municipio() ? 'Flamenco en ' + municipio()!.nombre : 'Municipios del Flamenco' }}</h1>
         @if (municipio(); as lugar) {
-          <p>Descubre el patrimonio flamenco de {{ lugar.nombre }}: su historia, artistas, academias, peñas, asociaciones, festivales, concursos, tablaos y establecimientos especializados.</p>
+          <p>{{ contenido().resumen || ('Descubre el patrimonio flamenco de ' + lugar.nombre + ': su historia, artistas, academias, peñas, asociaciones, festivales, concursos, tablaos y establecimientos especializados.') }}</p>
         } @else {
           <p>Descubre el flamenco de nuestros pueblos y ciudades. Un recorrido por su historia, sus artistas, academias, peñas, asociaciones, festivales, concursos, tablaos y tiendas. Un espacio para conocer, preservar y difundir el patrimonio flamenco de cada municipio.</p>
         }
         <a routerLink="/municipios" class="volver">Explorar todos los municipios</a>
+      </div>
+        @if (contenido().imagen_cabecera_url && contenido().imagen_cabecera_credito) {
+          <small class="cabecera-credito">{{ contenido().imagen_cabecera_credito }} · {{ contenido().imagen_cabecera_licencia }}</small>
+        }
       </header>
       @if (error()) { <p class="estado" role="alert">{{ error() }}</p> }
       @if (cargando()) { <p class="estado" role="status">Cargando municipios…</p> }
@@ -64,6 +79,12 @@ interface ArtistaMunicipal {
           <span>{{ lugar.provincia }} (provincia)</span><span aria-hidden="true"> / </span>
           <strong>{{ lugar.nombre }}</strong>
         </nav>
+        @if (contenido().historia; as historia) {
+          <section class="historia-municipal">
+            <h2>Historia flamenca de {{ lugar.nombre }}</h2>
+            <p>{{ historia }}</p>
+          </section>
+        }
         <h2>Artistas de {{ lugar.nombre }}</h2>
         @if (artistas().length) {
           <div class="tarjetas">
@@ -126,6 +147,12 @@ interface ArtistaMunicipal {
     :host{display:block;background:#121116;color:#f7f1e8;min-height:75vh}
     .municipios{--municipios-gutter:clamp(20px,4vw,64px);width:100%;padding:0 var(--municipios-gutter) 80px}
     .cabecera{background:linear-gradient(120deg,#301d1b,#101015);padding:clamp(48px,7vw,112px) clamp(22px,5.2vw,86px);margin:0 calc(-1 * var(--municipios-gutter)) 38px}
+    .cabecera{position:relative;isolation:isolate;overflow:hidden}
+    .cabecera-imagen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+    .con-imagen::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,17,22,.94),rgba(18,17,22,.48));z-index:-1}
+    .cabecera-texto{position:relative}
+    .cabecera-credito{display:block;margin-top:18px;color:#f7f1e8;font-size:.75rem}
+    .historia-municipal p{white-space:pre-line;line-height:1.75;max-width:85ch;color:#e4d8ca}
     .kicker{font-size:.75rem;letter-spacing:.19em;color:#dbb06b;font-weight:750}
     h1{font:400 clamp(40px,4.35vw,74px)/1.05 Georgia,serif;margin:14px 0;overflow-wrap:anywhere}
     h2{font:600 clamp(23px,2.5vw,33px)/1.2 Georgia,serif;margin:40px 0 18px}
@@ -166,6 +193,7 @@ export class MunicipiosPage implements OnDestroy {
   private revisionBusqueda = 0;
   readonly municipios = signal<Municipio[]>([]);
   readonly municipio = signal<Municipio | null>(null);
+  readonly contenido = signal<ContenidoMunicipal>({});
   readonly artistas = signal<ArtistaMunicipal[]>([]);
   readonly eventos = signal<EventoMunicipal[]>([]);
   readonly cargandoEventos = signal(true);
@@ -178,6 +206,7 @@ export class MunicipiosPage implements OnDestroy {
       ++this.revisionMunicipio;
       this.municipio.set(null);
       this.artistas.set([]);
+      this.contenido.set({});
       this.eventos.set([]);
       this.error.set('');
       if (params.has('id') || params.has('municipio')) {
@@ -254,6 +283,10 @@ export class MunicipiosPage implements OnDestroy {
         }
         const id = lugar.id;
         this.municipio.set(lugar);
+        this.http.get<ContenidoMunicipal>('/api/v1/territorio/municipios/' + id + '/contenido').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: datos => { if(revision===this.revisionMunicipio) this.contenido.set(datos); },
+          error: () => { if(revision===this.revisionMunicipio) this.contenido.set({}); }
+        });
         this.cargandoEventos.set(true);
         this.http.get<EventoMunicipal[]>('/api/v1/territorio/municipios/' + id + '/eventos').subscribe({
           next: rows => { if(revision===this.revisionMunicipio){this.eventos.set(rows); this.cargandoEventos.set(false);} },
