@@ -46,6 +46,8 @@ export const ADMIN_ROUTES: Routes = [
             loadComponent: () => import('./cargar-datos/cargar-datos.component').then(m => m.CargarDatosComponent) },
           { path: 'municipios', title: 'Catálogo de municipios – Panel ConSaborFlamenco',
             loadComponent: () => import('./municipios/catalogo-municipios-admin.component').then(m => m.CatalogoMunicipiosAdminComponent) },
+          { path: 'municipios/:id/investigacion', title: 'Investigación municipal – Panel ConSaborFlamenco', canActivate: [principalGuard],
+            loadComponent: () => import('./municipios/investigacion-municipal-admin.component').then(m => m.InvestigacionMunicipalAdminComponent) },
           { path: 'promocion', title: 'Promoción – Panel ConSaborFlamenco', canActivate: [principalGuard],
             loadComponent: () => import('./promocion/promocion-admin.component').then(m => m.PromocionAdminComponent) },
           { path: 'banners-municipales', title: 'Contratación municipal – Panel ConSaborFlamenco', canActivate: [principalGuard],
