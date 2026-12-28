@@ -76,10 +76,14 @@ describe('Buscador público de municipios', () => {
     await harness.fixture.whenStable();harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe('/municipios/ababuj/teruel');
     backend.expectOne('/api/v1/territorio/municipios/por-nombre/teruel/ababuj').flush(lugar);
+    backend.expectOne('/api/v1/territorio/municipios/6546/contenido').flush({resumen:'Resumen editorial de prueba',historia:'Historia flamenca de prueba',imagen_cabecera_url:'/assets/prueba.jpg',imagen_cabecera_credito:'Crédito de prueba',imagen_cabecera_licencia:'Licencia de prueba'});
     backend.expectOne('/api/v1/territorio/municipios/6546/eventos').flush([]);
     backend.expectOne(r=>r.url==='/api/v1/territorio/artistas').flush([]);
     harness.detectChanges();
     backend.match(r=>r.url.includes('/promociones')||r.url.includes('/promocion/')).forEach(r=>r.flush(r.request.url.includes('/promocion/municipios/')?{municipioId:6546,nombre:'Ababuj',espacios:[]}:[]));
     expect(harness.routeNativeElement!.textContent).toContain('Flamenco en Ababuj');
+    expect(harness.routeNativeElement!.textContent).toContain('Resumen editorial de prueba');
+    expect(harness.routeNativeElement!.textContent).toContain('Historia flamenca de prueba');
+    expect(harness.routeNativeElement!.querySelector('.cabecera-imagen')?.getAttribute('src')).toBe('/assets/prueba.jpg');
   });
 });
